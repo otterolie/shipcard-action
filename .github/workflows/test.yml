@@ -7,7 +7,6 @@ on:
 
 permissions:
   contents: read
-  pull-requests: write
 
 jobs:
   unit:
@@ -38,6 +37,7 @@ jobs:
           site-url: https://example.com
           fail-on: fail
           comment-key: good-${{ matrix.os }}
+          comment: false
 
       - name: A missing folder is an error
         id: missing
@@ -49,6 +49,7 @@ jobs:
           args: --no-discovery
           fail-on: fail
           comment-key: missing-${{ matrix.os }}
+          comment: false
 
       - name: A broken site fails after reporting
         id: reported
@@ -59,6 +60,7 @@ jobs:
           working-directory: test/fixtures
           fail-on: fail
           comment-key: broken-${{ matrix.os }}
+          comment: false
 
       - name: Check the outcomes
         shell: bash

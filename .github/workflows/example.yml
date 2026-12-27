@@ -1,0 +1,24 @@
+# What a project using the action would have, run on the page in example/.
+name: Example
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  shipcard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: ./
+        id: shipcard
+        with:
+          target: ./example
+          site-url: https://example.com
+          fail-on: fail
