@@ -10,6 +10,8 @@ It runs [shipcard](https://github.com/otterolie/shipcard) on your build folder a
 - **A page of card previews** for 11 platforms, one click from the comment.
 - **A failed check** when you ask for one.
 
+See it on a [sample pull request](https://github.com/otterolie/shipcard-action/pull/1).
+
 ## Use it
 
 ```yaml
