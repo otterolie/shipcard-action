@@ -1,0 +1,127 @@
+name: shipcard link preview check
+description: Check Open Graph and X cards, robots.txt and llms.txt in your built site, and comment the results on the pull request.
+author: otterolie
+branding:
+  icon: image
+  color: green
+
+inputs:
+  target:
+    description: Built site folder, .html file, live URL or sitemap URL. Leave empty to use shipcard.config.json.
+    default: ""
+  working-directory:
+    description: Folder to run in, such as apps/web in a monorepo.
+    default: "."
+  fail-on:
+    description: Fail the job when a page fails (fail) or has any warning (warn). Leave empty to use shipcard.config.json, or never fail.
+    default: ""
+  baseline:
+    description: Path to a saved report. The job then fails only on new issues or score drops.
+    default: ""
+  site-url:
+    description: Production origin, such as https://example.com.
+    default: ""
+  offline:
+    description: Check local files only, without fetching remote images. Ignored when target is a URL.
+    default: "true"
+  args:
+    description: Extra shipcard CLI arguments, one per line.
+    default: ""
+  comment:
+    description: Keep one updating comment on the pull request. Needs the pull-requests write permission.
+    default: "true"
+  comment-key:
+    description: Set a different value per run when one pull request checks several sites, so each gets its own comment.
+    default: ""
+  annotations:
+    description: Show issues on the matching source files.
+    default: "true"
+  preview:
+    description: Upload the HTML page of card previews as an artifact and link it.
+    default: "true"
+  sarif:
+    description: Upload results to GitHub code scanning. Needs the security-events write permission.
+    default: "false"
+  version:
+    description: shipcard version or npm range to run.
+    default: "0.10"
+
+outputs:
+  score:
+    description: Overall score from 0 to 100.
+    value: ${{ steps.audit.outputs.score }}
+  passed:
+    description: Whether the fail-on, baseline and config gates passed (true or false).
+    value: ${{ steps.audit.outputs.passed }}
+  preview-url:
+    description: Link to the uploaded preview page.
+    value: ${{ steps.preview.outputs.artifact-url }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install shipcard
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+      run: |
+        if [[ ! "$VERSION" =~ ^[0-9A-Za-z.^~-]+$ ]]; then
+          echo "::error::version must be an npm version, range or tag, such as 0.10"
+          exit 1
+        fi
+        mkdir -p "$RUNNER_TEMP/shipcard-cli"
+        cd "$RUNNER_TEMP/shipcard-cli"
+        npm install --prefix . --no-audit --no-fund --no-package-lock --ignore-scripts --loglevel=error "@otterolie/shipcard@$VERSION"
+
+    - name: Audit
+      id: audit
+      shell: bash
+      env:
+        INPUT_TARGET: ${{ inputs.target }}
+        INPUT_WORKING_DIRECTORY: ${{ inputs.working-directory }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_BASELINE: ${{ inputs.baseline }}
+        INPUT_SITE_URL: ${{ inputs.site-url }}
+        INPUT_OFFLINE: ${{ inputs.offline }}
+        INPUT_ARGS: ${{ inputs.args }}
+        INPUT_ANNOTATIONS: ${{ inputs.annotations }}
+        INPUT_PREVIEW: ${{ inputs.preview }}
+        INPUT_SARIF: ${{ inputs.sarif }}
+        INPUT_COMMENT_KEY: ${{ inputs.comment-key }}
+      run: node "$GITHUB_ACTION_PATH/src/audit.mjs"
+
+    # Not zipped, so the link opens the page in the browser.
+    - name: Upload the preview page
+      id: preview
+      if: inputs.preview == 'true'
+      continue-on-error: true
+      uses: actions/upload-artifact@v7
+      with:
+        path: ${{ steps.audit.outputs.preview-file }}
+        archive: false
+        overwrite: true
+
+    - name: Upload to code scanning
+      if: inputs.sarif == 'true'
+      uses: github/codeql-action/upload-sarif@v4
+      with:
+        sarif_file: ${{ steps.audit.outputs.sarif-file }}
+        category: shipcard${{ inputs.comment-key && format('-{0}', inputs.comment-key) || '' }}
+
+    - name: Report
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+        INPUT_COMMENT: ${{ inputs.comment }}
+        INPUT_COMMENT_KEY: ${{ inputs.comment-key }}
+        REPORT_FILE: ${{ steps.audit.outputs.report-file }}
+        PREVIEW_URL: ${{ steps.preview.outputs.artifact-url }}
+      run: node "$GITHUB_ACTION_PATH/src/report.mjs"
+
+    # Last, so a failing audit still gets its comment and preview.
+    - name: Check the result
+      if: steps.audit.outputs.passed == 'false'
+      shell: bash
+      run: |
+        echo "::error title=shipcard::The audit did not pass. See the job summary for what to fix."
+        exit 1

@@ -1,0 +1,77 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node --test
+
+  action:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: A good site passes
+        id: good
+        uses: ./
+        with:
+          target: test/fixtures/good
+          site-url: https://example.com
+          fail-on: fail
+          comment-key: good-${{ matrix.os }}
+
+      - name: A missing folder is an error
+        id: missing
+        continue-on-error: true
+        uses: ./
+        with:
+          target: dist
+          working-directory: test/fixtures
+          args: --no-discovery
+          fail-on: fail
+          comment-key: missing-${{ matrix.os }}
+
+      - name: A broken site fails after reporting
+        id: reported
+        continue-on-error: true
+        uses: ./
+        with:
+          target: broken
+          working-directory: test/fixtures
+          fail-on: fail
+          comment-key: broken-${{ matrix.os }}
+
+      - name: Check the outcomes
+        shell: bash
+        env:
+          GOOD: ${{ steps.good.outputs.passed }}
+          MISSING: ${{ steps.missing.outcome }}
+          REPORTED: ${{ steps.reported.outcome }}
+          PASSED: ${{ steps.reported.outputs.passed }}
+          PREVIEW: ${{ steps.reported.outputs.preview-url }}
+        run: |
+          set -x
+          [ "$GOOD" = true ]
+          [ "$MISSING" = failure ]
+          [ "$REPORTED" = failure ]
+          [ "$PASSED" = false ]
+          [ -n "$PREVIEW" ]
