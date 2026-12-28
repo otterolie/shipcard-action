@@ -10,6 +10,8 @@ It runs [shipcard](https://github.com/otterolie/shipcard) on your build folder a
 - **A page of card previews** for 11 platforms, one click from the comment.
 - **A failed check** when you ask for one.
 
+See it on a [sample pull request](https://github.com/otterolie/shipcard-action/pull/1).
+
 ## Use it
 
 ```yaml
@@ -57,7 +59,7 @@ shipcard needs Node 22 or newer. If you already have a `shipcard.config.json`, l
 | `annotations` | `true` | Show issues on the source files |
 | `preview` | `true` | Upload the card previews and link them |
 | `sarif` | `false` | Send results to GitHub code scanning. Needs `security-events: write` |
-| `version` | `0.10` | shipcard version or npm range |
+| `version` | `0.12` | shipcard version or npm range |
 
 Outputs: `score` (0 to 100), `passed` (`true` or `false`) and `preview-url`.
 

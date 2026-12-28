@@ -44,7 +44,7 @@ inputs:
     default: "false"
   version:
     description: shipcard version or npm range to run.
-    default: "0.10"
+    default: "0.12"
 
 outputs:
   score:
@@ -66,7 +66,7 @@ runs:
         VERSION: ${{ inputs.version }}
       run: |
         if [[ ! "$VERSION" =~ ^[0-9A-Za-z.^~-]+$ ]]; then
-          echo "::error::version must be an npm version, range or tag, such as 0.10"
+          echo "::error::version must be an npm version, range or tag, such as 0.12"
           exit 1
         fi
         mkdir -p "$RUNNER_TEMP/shipcard-cli"
