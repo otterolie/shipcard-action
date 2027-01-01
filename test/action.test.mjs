@@ -21,7 +21,7 @@ before(async () => {
   const scope = path.join(temp, "shipcard-cli/node_modules/@otterolie");
   fs.mkdirSync(scope, { recursive: true });
   if (process.env.SHIPCARD_DIR) fs.symlinkSync(path.resolve(process.env.SHIPCARD_DIR), path.join(scope, "shipcard"));
-  else execFileSync("npm", ["install", "--prefix", path.join(temp, "shipcard-cli"), "--no-package-lock", "@otterolie/shipcard@0.13"]);
+  else execFileSync("npm", ["install", "--prefix", path.join(temp, "shipcard-cli"), "--no-package-lock", "@otterolie/shipcard@0.16"]);
 
   server = http.createServer(async (req, res) => {
     let raw = "";
@@ -44,7 +44,7 @@ before(async () => {
 });
 
 after(() => {
-  server.close();
+  server?.close();
   fs.rmSync(temp, { recursive: true, force: true });
 });
 

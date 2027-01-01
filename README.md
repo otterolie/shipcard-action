@@ -59,7 +59,7 @@ shipcard needs Node 22 or newer. If you already have a `shipcard.config.json`, l
 | `annotations` | `true` | Show issues on the source files |
 | `preview` | `true` | Upload the card previews and link them |
 | `sarif` | `false` | Send results to GitHub code scanning. Needs `security-events: write` |
-| `version` | `0.13` | shipcard version or npm range |
+| `version` | `0.16` | shipcard version or npm range |
 
 Outputs: `score` (0 to 100), `passed` (`true` or `false`) and `preview-url`.
 
